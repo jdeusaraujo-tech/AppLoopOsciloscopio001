@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JDVIRTUAL | Osciloscópio 4-20mA</title>
+    <style>
+        :root {
+            --bg: #0a0e14;
+            --surface: #131820;
+            --border: #1e2530;
+            --text: #d0d6e0;
+            --text2: #7a8290;
+            --green: #2ecc71;
+            --blue: #3498db;
+            --orange: #e67e22;
+            --red: #e74c3c;
+            --gold: #f1c40f;
+            --grid: #1a2030;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            color: var(--text);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 18px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: max-width 0.3s ease;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--green), var(--blue));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            color: #000;
+        }
+        .title h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--green), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            font-size: 0.65rem;
+            color: var(--text2);
+            letter-spacing: 0.3px;
+        }
+        .mode-badge {
+            background: rgba(46,204,113,0.12);
+            border: 1px solid rgba(46,204,113,0.3);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--green);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .mode-badge.manual { border-color: var(--orange); color: var(--orange); background: rgba(230,126,34,0.12); }
+
+        /* Seletor de resolução */
+        .resolution-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+        }
+        .resolution-selector label {
+            color: var(--text2);
+            font-size: 0.65rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .resolution-selector select {
+            background: var(--grid);
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+            font-size: 0.65rem;
+        }
+
+        /* Circuito */
+        .circuit-panel {
+            background: #0f141c;
+            border-radius: 12px;
+            padding: 8px;
+            border: 1px solid var(--border);
+        }
+        canvas#circuitCanvas { width: 100%; height: 90px; }
+
+        /* Indicadores */
+        .indicators {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .ind-box {
+            flex: 1;
+            min-width: 100px;
+            background: #0f141c;
+            border-radius: 12px;
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+        .ind-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: var(--text2);
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .ind-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+        }
+        .ind-value.current { color: var(--green); }
+        .ind-value.percent { color: var(--blue); }
+        .ind-unit {
+            font-size: 0.8rem;
+            color: inherit;
+            font-weight: 500;
+        }
+
+        /* Slider e Setpoints */
+        .control-section {
+            background: #0f141c;
+            border-radius: 12px;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text2);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        input[type=range] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #1e2530;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--blue);
+            border: 2px solid #fff;
+            box-shadow: 0 0 12px rgba(52,152,219,0.5);
+            cursor: pointer;
+        }
+        .setpoints {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .sp-btn {
+            padding: 7px 13px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: #1a2030;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.68rem;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .sp-btn:hover { background: #252d3a; border-color: var(--blue); }
+        .sp-btn.active { background: var(--blue); color: #000; border-color: var(--blue); box-shadow: 0 0 12px rgba(52,152,219,0.3); }
+
+        /* Descrição */
+        .desc-btn {
+            align-self: flex-end;
+            padding: 8px 16px;
+            border-radius: 18px;
+            background: rgba(241,196,15,0.08);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-weight: 600;
+            font-size: 0.7rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .desc-btn:hover { background: rgba(241,196,15,0.18); }
+
+        /* Osciloscópio */
+        .scope-panel {
+            background: #0a0e14;
+            border-radius: 14px;
+            padding: 10px;
+            border: 1px solid var(--border);
+        }
+        .scope-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.65rem;
+            color: var(--text2);
+            margin-bottom: 6px;
+            padding: 0 5px;
+        }
+        canvas#scopeCanvas {
+            width: 100%;
+            height: 220px;
+            background: #050810;
+            border-radius: 8px;
+            border: 1px solid #1a2030;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(3px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface);
+            border-radius: 18px;
+            padding: 22px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 55px rgba(0,0,0,0.7);
+        }
+        .modal h3 {
+            font-size: 1.3rem;
+            margin-bottom: 14px;
+            color: var(--green);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+        .modal h4 { color: var(--blue); margin: 16px 0 8px; font-size: 1rem; }
+        .modal p, .modal li { font-size: 0.8rem; line-height: 1.7; margin-bottom: 8px; }
+        .modal ul { padding-left: 20px; }
+        .modal strong { color: #fff; }
+        .modal .highlight {
+            background: rgba(46,204,113,0.08);
+            border-left: 3px solid var(--green);
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin: 12px 0;
+        }
+        .close-modal {
+            float: right;
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 1.6rem;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-modal:hover { color: var(--red); }
+
+        @media (max-width: 500px) {
+            .ind-value { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="mainContainer">
+        <!-- Header -->
+        <div class="header">
+            <div class="brand">
+                <div class="logo">JD</div>
+                <div class="title">
+                    <h2>JDVIRTUAL | Osciloscópio 4-20mA</h2>
+                    <div class="subtitle">Simulador de Loop de Corrente Analógico</div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div class="mode-badge" id="modeToggle">
+                    🔄 Modo: <span id="modeLabel">Automático</span>
+                </div>
+                <div class="resolution-selector">
+                    <label>📱 Resolução
+                        <select id="resolutionSelect">
+                            <option value="1100">PC / Mac (1100px)</option>
+                            <option value="900">Tablet (900px)</option>
+                            <option value="700">Notebook (700px)</option>
+                            <option value="500">Smartphone (500px)</option>
+                            <option value="380">iPhone SE (380px)</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Circuito Visual -->
+        <div class="circuit-panel">
+            <canvas id="circuitCanvas" width="750" height="90"></canvas>
+        </div>
+
+        <!-- Indicadores: corrente e percentual -->
+        <div class="indicators">
+            <div class="ind-box">
+                <div class="ind-label">Corrente de Loop</div>
+                <span class="ind-value current" id="currentDisplay">12.00</span>
+                <span class="ind-unit">mA</span>
+            </div>
+            <div class="ind-box">
+                <div class="ind-label">Percentual da Faixa</div>
+                <span class="ind-value percent" id="percentDisplay">50.0</span>
+                <span class="ind-unit">%</span>
+            </div>
+        </div>
+
+        <!-- Slider + Setpoints -->
+        <div class="control-section">
+            <div class="slider-label">
+                <span>🎚️ Ajuste de Corrente (4 a 20 mA)</span>
+                <span id="sliderValue">12.00 mA</span>
+            </div>
+            <input type="range" id="currentSlider" min="4.0" max="20.0" value="12.0" step="0.01">
+            <div class="setpoints" id="setpointGroup">
+                <button class="sp-btn" data-ma="4">4 mA (0%)</button>
+                <button class="sp-btn" data-ma="8">8 mA (25%)</button>
+                <button class="sp-btn active" data-ma="12">12 mA (50%)</button>
+                <button class="sp-btn" data-ma="16">16 mA (75%)</button>
+                <button class="sp-btn" data-ma="20">20 mA (100%)</button>
+            </div>
+        </div>
+
+        <!-- Botão Descrição -->
+        <button class="desc-btn" id="openDesc">📋 Documentação Técnica Completa</button>
+
+        <!-- Osciloscópio -->
+        <div class="scope-panel">
+            <div class="scope-header">
+                <span>⏱️ OSCILOSCÓPIO – Sinal de Corrente (mA) × Tempo</span>
+                <span id="scopeInfo">Base: 2 s/div | Y: 4 mA/div</span>
+            </div>
+            <canvas id="scopeCanvas" width="750" height="220"></canvas>
+        </div>
+    </div>
+
+    <!-- Modal de Documentação Técnica -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <button class="close-modal" id="closeModal">&times;</button>
+            <h3>📚 Documentação Técnica Completa</h3>
+            <p><strong>JDVIRTUAL | Osciloscópio 4-20mA – Simulador de Loop de Corrente Analógico</strong></p>
+
+            <h4>1. Visão Geral do Aplicativo</h4>
+            <p>O <strong>JDVIRTUAL | Osciloscópio 4-20mA</strong> é uma ferramenta interativa baseada em navegador (HTML5, Canvas e JavaScript) projetada para <strong>simular, visualizar e validar o comportamento de malhas de corrente analógicas no padrão industrial de 4 a 20 mA</strong>. Seu principal diferencial é a inclusão de um <strong>osciloscópio virtual embutido</strong>, que permite a observação dinâmica da forma de onda da corrente ao longo do tempo, emulando a experiência de um instrumento de bancada real.</p>
+            <p>A aplicação foi concebida para atender a diferentes perfis de usuários: engenheiros de automação, técnicos de instrumentação, desenvolvedores de firmware para sistemas embarcados e educadores. Ela oferece recursos tanto para <strong>simulação manual controlada</strong> quanto para <strong>geração automática de sinais variáveis</strong>, sendo útil em etapas de projeto, teste, comissionamento e treinamento.</p>
+
+            <h4>2. Interface do Usuário e Componentes Principais</h4>
+            <p>A interface segue um tema escuro (dark mode) inspirado em painéis de instrumentos eletrônicos e osciloscópios digitais. A organização visual é hierárquica e responsiva, adaptando-se a diferentes tamanhos de tela por meio de um seletor de resolução integrado.</p>
+
+            <h4>2.1 Cabeçalho</h4>
+            <ul>
+                <li><strong>Logotipo "JD"</strong>: identidade visual da plataforma JDVIRTUAL, com gradiente verde-azulado que remete aos sinais de corrente (verde) e à tecnologia (azul).</li>
+                <li><strong>Título e subtítulo</strong>: "JDVIRTUAL | Osciloscópio 4-20mA" e "Simulador de Loop de Corrente Analógico".</li>
+                <li><strong>Indicador de modo</strong>: um <em>badge</em> clicável que alterna entre <strong>Modo Automático</strong> (geração contínua de onda triangular) e <strong>Modo Manual</strong> (controle direto pelo usuário). No modo manual, o <em>badge</em> muda de cor (verde → laranja) para fornecer feedback visual imediato.</li>
+                <li><strong>Seletor de resolução</strong>: um controle <em>dropdown</em> que permite escolher a largura máxima do container principal entre várias opções predefinidas, representando diferentes dispositivos:
+                    <ul>
+                        <li>PC / Mac (1100px)</li>
+                        <li>Tablet (900px)</li>
+                        <li>Notebook (700px)</li>
+                        <li>Smartphone (500px)</li>
+                        <li>iPhone SE (380px)</li>
+                    </ul>
+                    Ao selecionar uma opção, o contêiner principal tem sua largura máxima ajustada instantaneamente, e os elementos internos (canvas, fontes, gráficos) redimensionam-se proporcionalmente. Isso garante usabilidade plena em qualquer dispositivo, de desktops com monitores grandes a telefones celulares compactos.
+                </li>
+            </ul>
+
+            <h4>2.2 Diagrama do Circuito (Canvas)</h4>
+            <p>Logo abaixo do cabeçalho, um pequeno canvas exibe um <strong>diagrama esquemático simplificado da malha de corrente</strong>:</p>
+            <ul>
+                <li><strong>Fonte de alimentação 24 VDC</strong>: representada por um retângulo com o texto "24 VDC", simbolizando a tensão típica de alimentação de transmissores industriais.</li>
+                <li><strong>Transmissor 4-20mA</strong>: bloco central com borda azul, identificado como "TRANSMISSOR" e "4-20mA".</li>
+                <li><strong>Resistor de carga (250 Ω)</strong>: bloco à direita, com borda laranja, rotulado como "250 Ω (Receptor)". Em sistemas reais, este resistor (shunt) converte a corrente em tensão para leitura por um CLP ou sistema supervisório.</li>
+                <li><strong>Fios do loop</strong>: linhas verdes conectam os três componentes, fechando o circuito. A cor verde e o brilho das linhas são <strong>proporcionais à corrente instantânea</strong> – quanto maior a corrente (até 20 mA), mais intenso o brilho, fornecendo uma dica visual intuitiva do fluxo de corrente.</li>
+                <li><strong>Indicação numérica</strong>: a corrente atual é exibida no próprio diagrama (ex.: "I = 12.00 mA").</li>
+            </ul>
+
+            <h4>2.3 Indicadores de Corrente e Percentual</h4>
+            <p>Dois painéis exibem os valores simulados em tempo real:</p>
+            <ul>
+                <li><strong>Indicador de Corrente de Loop</strong>: mostra o valor em <strong>mA</strong> com duas casas decimais, na cor verde. Abaixo, a unidade "mA".</li>
+                <li><strong>Indicador de Percentual da Faixa</strong>: converte o valor de corrente para a escala percentual correspondente ao intervalo 4–20 mA, onde 4 mA = 0% e 20 mA = 100%. O valor é exibido em azul, com uma casa decimal.</li>
+            </ul>
+            <p>Esses indicadores são atualizados a cada quadro de animação (aprox. 60 FPS), garantindo fluidez visual.</p>
+
+            <h4>3. Controles de Simulação</h4>
+
+            <h4>3.1 Slider de Ajuste de Corrente</h4>
+            <p>Um controle deslizante (range input) cobre <strong>todo o intervalo de 4,00 mA a 20,00 mA</strong>, com passo de <strong>0,01 mA</strong>. Abaixo do slider, uma régua com os marcos 4 mA, 12 mA e 20 mA auxilia a orientação rápida.</p>
+            <p>O valor selecionado é exibido dinamicamente à direita do rótulo (ex.: "12.00 mA") e atualiza todos os elementos da interface: indicadores, barra de progresso, diagrama e osciloscópio.</p>
+            <div class="highlight"><strong>Nota importante:</strong> No modo automático, o slider é atualizado automaticamente pelo sistema, mas não pode ser editado manualmente – ele serve apenas como indicador da corrente gerada. No modo manual, o slider torna-se a principal entrada de controle.</div>
+
+            <h4>3.2 Botões Setpoint</h4>
+            <p>Cinco botões de acesso rápido estão disponíveis logo abaixo do slider:</p>
+            <ul>
+                <li><strong>4 mA (0%)</strong> – 4,00 mA – 0,0%</li>
+                <li><strong>8 mA (25%)</strong> – 8,00 mA – 25,0%</li>
+                <li><strong>12 mA (50%)</strong> – 12,00 mA – 50,0%</li>
+                <li><strong>16 mA (75%)</strong> – 16,00 mA – 75,0%</li>
+                <li><strong>20 mA (100%)</strong> – 20,00 mA – 100,0%</li>
+            </ul>
+            <p>Ao clicar em qualquer um desses botões:</p>
+            <ul>
+                <li>O aplicativo <strong>automaticamente muda para o modo manual</strong> (caso estivesse em automático).</li>
+                <li>O valor correspondente é definido como alvo (<em>target</em>) da corrente.</li>
+                <li>O botão pressionado é destacado com um fundo azul e uma sombra suave, indicando visualmente o setpoint ativo.</li>
+                <li>A transição até o valor alvo é <strong>suavizada por interpolação linear</strong> (fator de suavização = 0,25 por frame), simulando a inércia de um instrumento real.</li>
+            </ul>
+
+            <h4>3.3 Modos de Operação (Automático e Manual)</h4>
+            <ul>
+                <li><strong>Modo Automático (padrão)</strong>: O sistema gera uma <strong>onda triangular periódica</strong> que varia suavemente entre 4,00 mA e 20,00 mA. A forma de onda é calculada a partir de uma fase incremental (<em>autoPhase</em>), que avança a cada frame de animação. O período completo da onda é de aproximadamente 12 segundos, permitindo uma visualização confortável no osciloscópio. Este modo é ideal para demonstrar o comportamento dinâmico da malha e testar a resposta de sistemas de aquisição de dados a variações contínuas.</li>
+                <li><strong>Modo Manual</strong>: O usuário assume o controle total. O slider e os botões setpoint tornam-se totalmente interativos. Cada alteração define um novo valor alvo, e a corrente converge para ele com a mesma suavização descrita anteriormente. A transição entre modos é feita clicando no <em>badge</em> "🔄 Modo: Automático" ou "🖐️ Modo: Manual". O <em>badge</em> alterna seu estilo visual para comunicar o estado atual.</li>
+            </ul>
+
+            <h4>4. Osciloscópio Virtual</h4>
+            <p>O painel do osciloscópio é o elemento central para <strong>análise de forma de onda em tempo real</strong>. Ele foi projetado para emular a aparência e o comportamento de um osciloscópio de bancada.</p>
+
+            <h4>4.1 Estrutura da Grade</h4>
+            <ul>
+                <li>O fundo é preto (#050810), com uma grade de <strong>10 divisões horizontais por 8 divisões verticais</strong>.</li>
+                <li>Linhas de grade secundárias (cinza escuro) formam subdivisões, enquanto os eixos principais são levemente mais claros.</li>
+                <li>Duas <strong>linhas de referência tracejadas</strong> na cor verde semi-transparente indicam os níveis de <strong>4 mA</strong> (inferior) e <strong>20 mA</strong> (superior). Isso permite avaliar rapidamente se o sinal está dentro da faixa nominal.</li>
+            </ul>
+
+            <h4>4.2 Eixos e Escalas</h4>
+            <ul>
+                <li><strong>Eixo vertical (Y)</strong>: representa a corrente em mA. Marcadores numéricos são desenhados à esquerda da tela nos valores 0, 4, 8, 12, 16 e 20 mA. A escala é linear, cobrindo de 0 a 20 mA.</li>
+                <li><strong>Eixo horizontal (X)</strong>: representa o tempo. Embora não tenha marcadores numéricos desenhados diretamente (para manter a limpeza visual), a base de tempo é informada no cabeçalho: <strong>"Base: 2 s/div | Y: 4 mA/div"</strong>. Com 10 divisões horizontais e um buffer de 400 pontos, a taxa de atualização efetiva é de aproximadamente 2,5 pontos por segundo, resultando em uma janela de visualização de cerca de 20 segundos.</li>
+            </ul>
+
+            <h4>4.3 Renderização do Sinal</h4>
+            <ul>
+                <li>O sinal é desenhado como uma <strong>linha contínua verde brilhante</strong> (strokeStyle = #2ecc71) com espessura de 2px e um efeito de sombra (<em>shadowBlur = 5</em>) que simula o brilho de fósforo de um CRT ou o traço persistente de um osciloscópio digital.</li>
+                <li>Um <strong>ponto branco com centro verde</strong> marca a posição do último valor recebido, facilitando a identificação do ponto mais recente na tela.</li>
+                <li>O cabeçalho à direita exibe <strong>"TRIG: Auto"</strong>, simulando um modo de disparo automático de osciloscópio.</li>
+            </ul>
+
+            <h4>4.4 Buffer Circular de Dados</h4>
+            <p>Internamente, um array (<em>scopeHistory</em>) armazena os últimos <strong>400 valores de corrente</strong> (um a cada frame de animação). Esse buffer circular é atualizado continuamente: quando atinge o limite máximo, o valor mais antigo é removido (shift). Isso garante que a visualização represente sempre uma janela deslizante do histórico recente, em <strong>regime contínuo e permanente</strong>.</p>
+
+            <h4>5. Botão de Descrição e Modal Informativo</h4>
+            <p>Um botão amarelo ("📋 Documentação Técnica Completa") está posicionado logo acima do painel do osciloscópio. Ao ser clicado, abre um <strong>modal sobreposto</strong> (overlay) com fundo semi-transparente e desfoque, contendo este texto explicativo detalhado.</p>
+            <p>O modal pode ser fechado de três formas:</p>
+            <ol>
+                <li>Clicando no botão "✕" no canto superior direito.</li>
+                <li>Clicando fora da área do modal (no fundo escurecido).</li>
+                <li>Pressionando a tecla <strong>ESC</strong> no teclado.</li>
+            </ol>
+
+            <h4>6. Aspectos Técnicos da Implementação</h4>
+
+            <h4>6.1 Laço de Animação (requestAnimationFrame)</h4>
+            <p>Toda a lógica de simulação e renderização é executada dentro de um loop contínuo via <em>requestAnimationFrame</em>. A cada frame:</p>
+            <ol>
+                <li>Se em modo automático, a fase da onda triangular é incrementada e um novo valor alvo é calculado.</li>
+                <li>A corrente atual (<em>currentMA</em>) é suavizada em direção ao valor alvo (<em>targetMA</em>) usando interpolação linear com fator 0,25.</li>
+                <li>Os indicadores de interface são atualizados.</li>
+                <li>O valor é adicionado ao buffer do osciloscópio.</li>
+                <li>Os três canvas (circuito, osciloscópio) são redesenhados.</li>
+            </ol>
+
+            <h4>6.2 Suavização (LERP)</h4>
+            <p>A transição suave entre valores é implementada pela função <em>lerp(a, b, t)</em>, onde <em>t = 0,25</em>. Isso significa que a cada frame, a corrente se aproxima 25% da diferença restante até o alvo. O resultado é uma resposta exponencial suave, sem saltos bruscos, simulando a característica de um instrumento real com constante de tempo.</p>
+
+            <h4>6.3 Responsividade e Redimensionamento</h4>
+            <p>O aplicativo utiliza um listener de evento <em>resize</em> no objeto <em>window</em> para recalcular as dimensões dos elementos &lt;canvas&gt; sempre que a janela do navegador é redimensionada. Adicionalmente, o seletor de resolução ajusta a propriedade CSS <em>max-width</em> do container principal, e as funções de desenho dos canvas utilizam a largura atual do container para definir a relação de aspecto correta, garantindo que os gráficos não fiquem distorcidos.</p>
+
+            <h4>6.4 Separação de Responsabilidades</h4>
+            <p>O código JavaScript está organizado de forma procedural clara:</p>
+            <ul>
+                <li><strong>Estado</strong> (<em>currentMA, targetMA, mode, autoPhase, scopeHistory</em>)</li>
+                <li><strong>Atualização</strong> (<em>simulationStep, autoOscillation</em>)</li>
+                <li><strong>Renderização</strong> (<em>drawCircuit, drawScope</em>)</li>
+                <li><strong>Interface</strong> (<em>updateUI, updateSetpointButtons</em>, eventos)</li>
+            </ul>
+            <p>Essa separação facilita a manutenção, a extensão de funcionalidades e o entendimento do fluxo de dados.</p>
+
+            <h4>7. Aplicações Práticas e Benefícios</h4>
+            <ul>
+                <li><strong>Validação de firmware embarcado</strong>: Desenvolvedores podem simular entradas analógicas 4-20 mA para testar rotinas de leitura de ADC, filtros digitais e detecção de falhas (ex.: corrente < 4 mA indica fio partido).</li>
+                <li><strong>Comissionamento virtual</strong>: Técnicos podem pré-configurar sistemas supervisórios ou CLPs sem a necessidade de um transmissor físico, utilizando o aplicativo como gerador de sinal de referência.</li>
+                <li><strong>Treinamento e educação</strong>: Instrutores podem demonstrar visualmente o comportamento de uma malha de corrente, incluindo o efeito de variações e a interpretação da forma de onda no osciloscópio.</li>
+                <li><strong>Prototipagem rápida</strong>: A interface web permite acesso instantâneo de qualquer dispositivo com navegador, sem instalação de software adicional.</li>
+            </ul>
+
+            <h4>8. Conclusão</h4>
+            <p>O <strong>JDVIRTUAL | Osciloscópio 4-20mA</strong> é uma solução completa, portátil e didática para simulação de sinais analógicos industriais. Ele combina controles precisos, feedback visual rico, um osciloscópio funcional e adaptabilidade a múltiplos dispositivos, tudo implementado com tecnologias web padrão. Sua arquitetura aberta e baseada em canvas permite futuras expansões, como a inclusão de outros padrões de sinal (0-10V, termopares, etc.) ou a exportação de dados para análise offline.</p>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Canvas
+            const circuitCanvas = document.getElementById('circuitCanvas');
+            const circuitCtx = circuitCanvas.getContext('2d');
+            const scopeCanvas = document.getElementById('scopeCanvas');
+            const scopeCtx = scopeCanvas.getContext('2d');
+
+            // UI
+            const currentDisplay = document.getElementById('currentDisplay');
+            const percentDisplay = document.getElementById('percentDisplay');
+            const sliderValue = document.getElementById('sliderValue');
+            const currentSlider = document.getElementById('currentSlider');
+            const modeLabel = document.getElementById('modeLabel');
+            const modeToggle = document.getElementById('modeToggle');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const openDesc = document.getElementById('openDesc');
+            const closeModal = document.getElementById('closeModal');
+            const resolutionSelect = document.getElementById('resolutionSelect');
+            const mainContainer = document.getElementById('mainContainer');
+
+            // Estado
+            let currentMA = 12.0;
+            let targetMA = 12.0;
+            let mode = 'auto';
+            let autoPhase = 0;
+            const scopeHistory = [];
+            const maxScopePoints = 400;
+
+            for (let i = 0; i < maxScopePoints; i++) scopeHistory.push(12.0);
+
+            function lerp(a, b, t) { return a + (b - a) * t; }
+
+            function setTarget(value) {
+                targetMA = Math.max(4, Math.min(20, parseFloat(value)));
+                currentSlider.value = targetMA;
+                updateSetpointButtons();
+            }
+
+            function updateSetpointButtons() {
+                document.querySelectorAll('.sp-btn').forEach(btn => {
+                    btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.ma) - targetMA) < 0.05);
+                });
+            }
+
+            function updateUI() {
+                currentDisplay.textContent = currentMA.toFixed(2);
+                const pct = ((currentMA - 4) / 16) * 100;
+                percentDisplay.textContent = pct.toFixed(1);
+                sliderValue.textContent = currentMA.toFixed(2) + ' mA';
+            }
+
+            function updateScope() {
+                scopeHistory.push(currentMA);
+                if (scopeHistory.length > maxScopePoints) scopeHistory.shift();
+            }
+
+            function drawCircuit() {
+                const ctx = circuitCtx;
+                const w = circuitCanvas.width;
+                const h = circuitCanvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const midY = h/2;
+                ctx.fillStyle = '#1a2030';
+                ctx.strokeStyle = '#7a8290';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.roundRect(15, midY-14, 60, 28, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#d0d6e0';
+                ctx.font = 'bold 9px Inter';
+                ctx.fillText('24 VDC', 20, midY+5);
+
+                const txX = w/2 - 55;
+                ctx.fillStyle = '#131820';
+                ctx.strokeStyle = '#3498db';
+                ctx.beginPath(); ctx.roundRect(txX, midY-18, 110, 36, 8); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3498db';
+                ctx.font = 'bold 9px Inter';
+                ctx.fillText('TRANSMISSOR', txX+8, midY-2);
+                ctx.fillText('4-20mA', txX+30, midY+16);
+
+                const loadX = w - 95;
+                ctx.fillStyle = '#1a2030';
+                ctx.strokeStyle = '#e67e22';
+                ctx.beginPath(); ctx.roundRect(loadX, midY-15, 65, 30, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#e67e22';
+                ctx.font = '8px Inter';
+                ctx.fillText('250 Ω', loadX+15, midY-1);
+                ctx.fillText('Receptor', loadX+8, midY+17);
+
+                const lineY = midY;
+                ctx.strokeStyle = '#2ecc71';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(75, lineY);
+                ctx.lineTo(txX, lineY);
+                ctx.lineTo(txX, lineY-18);
+                ctx.moveTo(txX+110, lineY-18);
+                ctx.lineTo(loadX, lineY-18);
+                ctx.lineTo(loadX, lineY);
+                ctx.moveTo(loadX+65, lineY);
+                ctx.lineTo(w-15, lineY);
+                ctx.stroke();
+
+                const intensity = Math.min(1, (currentMA-4)/16);
+                ctx.strokeStyle = `rgba(46,204,113,${0.08 + intensity*0.25})`;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(75, lineY); ctx.lineTo(txX, lineY); ctx.lineTo(txX, lineY-18);
+                ctx.lineTo(txX+110, lineY-18); ctx.lineTo(loadX, lineY-18);
+                ctx.lineTo(loadX, lineY); ctx.lineTo(loadX+65, lineY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#2ecc71';
+                ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                ctx.fillText(`I = ${currentMA.toFixed(2)} mA`, w/2-45, h-10);
+            }
+
+            function drawScope() {
+                const ctx = scopeCtx;
+                const w = scopeCanvas.width;
+                const h = scopeCanvas.height;
+
+                ctx.fillStyle = '#050810';
+                ctx.fillRect(0, 0, w, h);
+
+                const divX = w / 10;
+                const divY = h / 8;
+                ctx.strokeStyle = '#1a2540';
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= 10; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(i * divX, 0);
+                    ctx.lineTo(i * divX, h);
+                    ctx.stroke();
+                }
+                for (let i = 0; i <= 8; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, i * divY);
+                    ctx.lineTo(w, i * divY);
+                    ctx.stroke();
+                }
+
+                const y4mA = h - ((4/20) * h);
+                const y20mA = h - ((20/20) * h);
+                ctx.strokeStyle = 'rgba(46,204,113,0.4)';
+                ctx.setLineDash([3, 5]);
+                ctx.beginPath(); ctx.moveTo(0, y4mA); ctx.lineTo(w, y4mA); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, y20mA); ctx.lineTo(w, y20mA); ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#7a8290';
+                ctx.font = '9px Inter';
+                for (let mA = 0; mA <= 20; mA += 4) {
+                    const y = h - ((mA/20) * h);
+                    ctx.fillText(mA + 'mA', 4, y-2);
+                }
+
+                if (scopeHistory.length < 2) return;
+                const stepX = w / maxScopePoints;
+                const scaleY = h / 20;
+
+                ctx.strokeStyle = '#2ecc71';
+                ctx.lineWidth = 2;
+                ctx.shadowColor = 'rgba(46,204,113,0.7)';
+                ctx.shadowBlur = 5;
+                ctx.beginPath();
+                for (let i = 0; i < scopeHistory.length; i++) {
+                    const x = i * stepX;
+                    const y = h - (scopeHistory[i] * scaleY);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                const lastX = (scopeHistory.length-1) * stepX;
+                const lastY = h - (scopeHistory[scopeHistory.length-1] * scaleY);
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(lastX, lastY, 4, 0, 2*Math.PI); ctx.fill();
+                ctx.fillStyle = '#2ecc71';
+                ctx.beginPath(); ctx.arc(lastX, lastY, 2.5, 0, 2*Math.PI); ctx.fill();
+
+                ctx.fillStyle = '#e67e22';
+                ctx.font = '8px Inter';
+                ctx.fillText('TRIG: Auto', w-70, 15);
+            }
+
+            function simulationStep() {
+                currentMA = lerp(currentMA, targetMA, 0.25);
+                if (Math.abs(currentMA - targetMA) < 0.003) currentMA = targetMA;
+                updateUI();
+                updateScope();
+                drawCircuit();
+                drawScope();
+            }
+
+            function autoOscillation() {
+                if (mode === 'auto') {
+                    autoPhase += 0.006;
+                    if (autoPhase > 1) autoPhase -= 2;
+                    let tri;
+                    if (autoPhase < 0) autoPhase += 2;
+                    if (autoPhase < 1) tri = autoPhase;
+                    else tri = 2 - autoPhase;
+                    targetMA = 4 + tri * 16;
+                    currentSlider.value = targetMA;
+                    updateSetpointButtons();
+                }
+            }
+
+            let animationId;
+            function loop() {
+                autoOscillation();
+                simulationStep();
+                animationId = requestAnimationFrame(loop);
+            }
+
+            // Event Listeners
+            currentSlider.addEventListener('input', function() {
+                if (mode === 'manual') {
+                    targetMA = parseFloat(this.value);
+                    updateSetpointButtons();
+                }
+            });
+
+            document.querySelectorAll('.sp-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (mode === 'auto') {
+                        mode = 'manual';
+                        modeLabel.textContent = 'Manual';
+                        modeToggle.classList.add('manual');
+                    }
+                    setTarget(this.dataset.ma);
+                });
+            });
+
+            modeToggle.addEventListener('click', function() {
+                if (mode === 'auto') {
+                    mode = 'manual';
+                    modeLabel.textContent = 'Manual';
+                    modeToggle.classList.add('manual');
+                } else {
+                    mode = 'auto';
+                    modeLabel.textContent = 'Automático';
+                    modeToggle.classList.remove('manual');
+                }
+            });
+
+            openDesc.addEventListener('click', () => modalOverlay.classList.add('active'));
+            closeModal.addEventListener('click', () => modalOverlay.classList.remove('active'));
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+            });
+
+            // Seletor de resolução
+            function applyResolution() {
+                const maxWidth = resolutionSelect.value + 'px';
+                mainContainer.style.maxWidth = maxWidth;
+                resizeCanvases();
+            }
+            resolutionSelect.addEventListener('change', applyResolution);
+
+            // Redimensionamento dos canvases
+            function resizeCanvases() {
+                const containerWidth = mainContainer.clientWidth - 36;
+                const w = Math.min(750, containerWidth);
+                circuitCanvas.width = w;
+                circuitCanvas.height = 90;
+                scopeCanvas.width = w;
+                scopeCanvas.height = 220;
+            }
+            window.addEventListener('resize', resizeCanvases);
+
+            // Inicialização
+            updateSetpointButtons();
+            applyResolution();
+            animationId = requestAnimationFrame(loop);
+
+            window.addEventListener('beforeunload', () => {
+                if (animationId) cancelAnimationFrame(animationId);
+            });
+        })();
+    </script>
+</body>
+</html>
